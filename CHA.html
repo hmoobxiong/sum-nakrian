@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="ໂປຣແກຣມສຸ່ມຫມາຍເລກ ແລະ ຊື່ນັກຮຽນ ສຳລັບຄູ — ໃຊ້ງ່າຍ, ມີສຽງ, ມີ confetti!">
+<meta name="theme-color" content="#1a0533">
+<meta property="og:title" content="ສຸ່ມນັກຮຽນ 🎯">
+<meta property="og:description" content="ໂປຣແກຣມສຸ່ມຫມາຍເລກ ແລະ ຊື່ນັກຮຽນ ສຳລັບຄູ">
+<meta property="og:type" content="website">
+<title>ສຸ່ມນັກຮຽນ 🎯 | ສຸ່ມຫມາຍເລກ / ຊື່</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<style>
+  * { font-family: 'Kanit', sans-serif; box-sizing: border-box; margin: 0; padding: 0; }
+
+  body { min-height: 100vh; overflow-x: hidden; background: #1a0533; }
+
+  /* Sunburst */
+  .sunburst-wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 0; overflow: hidden; pointer-events: none; }
+  .sunburst { width: 200vmax; height: 200vmax; background: repeating-conic-gradient(#ff6b35 0deg 10deg, #ff9f1c 10deg 20deg, #ffcc02 20deg 30deg, #06d6a0 30deg 40deg, #118ab2 40deg 50deg, #9b5de5 50deg 60deg); animation: spin 30s linear infinite; opacity: 0.18; border-radius: 50%; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .bg-overlay { position: fixed; inset: 0; z-index: 1; background: radial-gradient(ellipse at center, #2d0a5e 0%, #0d0221 70%); opacity: 0.85; pointer-events: none; }
+
+  /* Dim overlay */
+  .dim-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0); pointer-events: none; transition: background 0.3s; }
+  .dim-overlay.active { background: rgba(0,0,0,0.7); }
+
+  /* Flash overlay */
+  .flash-overlay { position: fixed; inset: 0; z-index: 200; background: white; opacity: 0; pointer-events: none; }
+
+  /* Main content */
+  .main-content { position: relative; z-index: 10; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+
+  /* Header */
+  .header { width: 100%; max-width: 1200px; display: flex; justify-content: space-between; align-items: center; padding: 12px 0; margin-bottom: 20px; }
+  .title-text { font-size: 1.8rem; font-weight: 900; color: #ffcc02; text-shadow: 0 0 20px #ff9f1c, 0 3px 0 #8a6800; letter-spacing: 1px; }
+  .subtitle-text { font-size: 0.9rem; color: #c4aefc; font-weight: 700; }
+
+  /* Gear button */
+  .gear-btn { width: 48px; height: 48px; background: linear-gradient(135deg, #7c3aed, #4f46e5); border-radius: 50%; border: none; cursor: pointer; color: white; font-size: 1.3rem; box-shadow: 0 4px 15px rgba(124,58,237,0.5); transition: transform 0.3s; display: flex; align-items: center; justify-content: center; }
+  .gear-btn:hover { transform: rotate(90deg) scale(1.1); }
+
+  /* Arena row */
+  .arena-row { display: flex; align-items: flex-start; gap: 24px; width: 100%; max-width: 1200px; justify-content: center; }
+
+  /* Robot / Character */
+  .character-side { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 130px; }
+  .speech-bubble { background: white; border-radius: 16px; padding: 10px 14px; font-size: 0.8rem; font-weight: 700; color: #1a0533; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); position: relative; min-width: 120px; line-height: 1.3; }
+  .speech-bubble::after { content: ''; position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: white; }
+  .character-img { width: 120px; height: 120px; object-fit: contain; animation: float 3s ease-in-out infinite; filter: drop-shadow(0 8px 20px rgba(155,93,229,0.6)); transition: transform 0.3s; margin-top: 16px; }
+  .character-img.pulse { animation: floatPulse 0.3s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-14px); } }
+  @keyframes floatPulse { 0%,100% { transform: translateY(-4px) scale(1.08); } 50% { transform: translateY(4px) scale(0.95); } }
+
+  /* Blackboard */
+  .blackboard-wrap { flex: 0 0 auto; }
+  .blackboard { background: linear-gradient(135deg, #1a3a2a 0%, #0f2318 50%, #1a3a2a 100%); border: 14px solid #5c3a1e; border-radius: 8px; box-shadow: 0 0 0 4px #8b5e3c, 0 0 0 8px #5c3a1e, 0 20px 60px rgba(0,0,0,0.8), inset 0 2px 4px rgba(255,255,255,0.05); width: 420px; height: 280px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .board-texture { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 28px, rgba(255,255,255,0.03) 28px, rgba(255,255,255,0.03) 29px); pointer-events: none; }
+  .board-result { text-align: center; z-index: 2; padding: 20px; width: 100%; }
+  .board-ready { color: rgba(255,255,255,0.3); font-size: 1.1rem; font-weight: 700; }
+  .board-number { font-size: 5rem; font-weight: 900; color: #ffcc02; text-shadow: 0 0 30px #ff9f1c, 0 0 60px #ff6b35; line-height: 1; }
+  .board-name { font-size: 2.5rem; font-weight: 900; color: #7dffb3; text-shadow: 0 0 20px #06d6a0; line-height: 1.2; word-break: break-all; }
+  .board-label { font-size: 0.85rem; color: rgba(255,255,255,0.5); font-weight: 700; margin-top: 8px; letter-spacing: 2px; text-transform: uppercase; }
+  .board-spinning { font-size: 3.5rem; font-weight: 900; color: white; filter: blur(3px); animation: spinText 0.1s infinite; }
+  @keyframes spinText { 0% { opacity: 0.4; transform: scaleY(0.85); } 50% { opacity: 1; transform: scaleY(1.15); } 100% { opacity: 0.4; transform: scaleY(0.85); } }
+  .board-reveal { animation: popReveal 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+  @keyframes popReveal { 0% { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+
+  /* Chalk lines decoration */
+  .chalk-line { position: absolute; height: 1px; background: rgba(255,255,255,0.08); left: 20px; right: 20px; }
+
+  /* Right side - Name list */
+  .name-list-side { min-width: 170px; max-width: 200px; }
+  .name-list-panel { background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 14px; backdrop-filter: blur(10px); }
+  .name-list-title { font-size: 0.8rem; font-weight: 800; color: #ffcc02; text-align: center; margin-bottom: 10px; letter-spacing: 1px; }
+  .name-list-scroll { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .name-list-scroll::-webkit-scrollbar { width: 4px; }
+  .name-list-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 2px; }
+  .name-list-scroll::-webkit-scrollbar-thumb { background: rgba(255,204,2,0.4); border-radius: 2px; }
+  .name-tag { background: rgba(255,255,255,0.08); border-radius: 8px; padding: 5px 10px; font-size: 0.72rem; font-weight: 700; color: #e0d4ff; border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s; }
+  .name-tag:hover { background: rgba(255,204,2,0.15); border-color: rgba(255,204,2,0.4); color: #ffcc02; }
+  .name-tag.used { opacity: 0.35; text-decoration: line-through; color: #888; }
+  .name-tag.current { background: rgba(125,255,179,0.2); border-color: #7dffb3; color: #7dffb3; }
+  .name-num { font-size: 0.65rem; color: rgba(255,255,255,0.4); min-width: 18px; }
+  .name-list-count { text-align: center; margin-top: 10px; font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.5); }
+  .btn-add-name { width: 100%; margin-top: 8px; background: rgba(124,58,237,0.3); border: 1px dashed rgba(124,58,237,0.5); border-radius: 8px; color: #c4aefc; font-size: 0.72rem; font-weight: 700; padding: 6px; cursor: pointer; transition: all 0.2s; }
+  .btn-add-name:hover { background: rgba(124,58,237,0.5); color: white; }
+
+  /* Spin button */
+  .spin-btn-wrap { margin-top: 20px; display: flex; justify-content: center; }
+  .spin-btn { background: linear-gradient(180deg, #ff8c42 0%, #e63946 100%); border: none; border-radius: 16px; padding: 18px 60px; font-size: 1.6rem; font-weight: 900; color: white; cursor: pointer; box-shadow: 0 8px 0 #a0001a, 0 12px 30px rgba(230,57,70,0.5); transition: transform 0.1s, box-shadow 0.1s; letter-spacing: 1px; position: relative; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+  .spin-btn:hover { background: linear-gradient(180deg, #ff9f5a 0%, #f04050 100%); }
+  .spin-btn:active, .spin-btn.pressed { transform: translateY(6px); box-shadow: 0 2px 0 #a0001a, 0 4px 10px rgba(230,57,70,0.4); }
+  .spin-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .spin-btn i { margin-right: 10px; }
+
+  /* History section */
+  .history-section { width: 100%; max-width: 1200px; margin-top: 24px; }
+  .history-panel { background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 20px; backdrop-filter: blur(10px); }
+  .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .history-title { font-size: 1rem; font-weight: 800; color: #c4aefc; }
+  .history-count { font-size: 0.85rem; color: rgba(255,255,255,0.5); font-weight: 700; }
+  .history-list { display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; }
+  .history-chip { background: rgba(255,204,2,0.15); border: 1px solid rgba(255,204,2,0.3); border-radius: 20px; padding: 5px 14px; font-size: 0.8rem; font-weight: 700; color: #ffcc02; animation: chipPop 0.3s ease; }
+  @keyframes chipPop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .history-empty { color: rgba(255,255,255,0.25); font-size: 0.85rem; font-weight: 700; }
+  .reset-btn { background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 8px 18px; color: white; font-size: 0.8rem; font-weight: 800; cursor: pointer; transition: all 0.2s; }
+  .reset-btn:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.4); }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-box { background: linear-gradient(135deg, #1e0a4a, #0d1a3a); border: 2px solid rgba(155,93,229,0.4); border-radius: 24px; padding: 28px; width: 90%; max-width: 480px; box-shadow: 0 30px 80px rgba(0,0,0,0.6); }
+  .modal-title { font-size: 1.3rem; font-weight: 900; color: #ffcc02; margin-bottom: 20px; text-align: center; }
+  .tab-bar { display: flex; border-radius: 12px; overflow: hidden; margin-bottom: 20px; border: 2px solid rgba(255,255,255,0.1); }
+  .tab-btn { flex: 1; padding: 10px; font-size: 0.9rem; font-weight: 800; border: none; cursor: pointer; transition: all 0.2s; }
+  .tab-btn.active { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; }
+  .tab-btn:not(.active) { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .form-label { font-size: 0.85rem; font-weight: 700; color: #c4aefc; margin-bottom: 6px; display: block; }
+  .form-row { display: flex; gap: 12px; margin-bottom: 16px; }
+  .form-input { flex: 1; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 10px 14px; color: white; font-size: 1rem; font-weight: 700; outline: none; transition: border-color 0.2s; }
+  .form-input:focus { border-color: #7c3aed; }
+  .form-textarea { width: 100%; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 10px 14px; color: white; font-size: 0.85rem; font-weight: 700; outline: none; resize: vertical; min-height: 140px; transition: border-color 0.2s; }
+  .form-textarea:focus { border-color: #7c3aed; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-save { flex: 1; background: linear-gradient(135deg, #7c3aed, #4f46e5); border: none; border-radius: 12px; padding: 12px; color: white; font-size: 1rem; font-weight: 800; cursor: pointer; }
+  .btn-cancel { background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 12px 20px; color: white; font-size: 1rem; font-weight: 800; cursor: pointer; }
+  .hint-text { font-size: 0.75rem; color: rgba(255,255,255,0.4); margin-top: 6px; }
+  .mode-badge { display: inline-block; background: rgba(124,58,237,0.3); border: 1px solid rgba(124,58,237,0.5); border-radius: 20px; padding: 3px 12px; font-size: 0.72rem; font-weight: 700; color: #c4aefc; margin-left: 8px; }
+
+  /* ===== RESPONSIVE MOBILE ===== */
+  @media (max-width: 700px) {
+    .arena-row { flex-direction: column; align-items: center; gap: 16px; }
+    .character-side { flex-direction: row; min-width: unset; gap: 14px; }
+    .character-img { width: 80px !important; height: 80px !important; }
+    .speech-bubble::after { display: none; }
+    .blackboard { width: 320px !important; height: 220px !important; }
+    .board-number { font-size: 3.8rem !important; }
+    .board-name { font-size: 2rem !important; }
+    .board-spinning { font-size: 2.8rem !important; }
+    .name-list-side { max-width: 100%; width: 100%; }
+    .name-list-scroll { max-height: 140px; }
+    .spin-btn { padding: 14px 40px; font-size: 1.3rem; }
+    .title-text { font-size: 1.3rem; }
+    .modal-box { padding: 18px; }
+    .history-section { margin-top: 14px; }
+  }
+  @media (max-width: 400px) {
+    .blackboard { width: 280px !important; }
+    .spin-btn { padding: 12px 30px; font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="sunburst-wrap"><div class="sunburst"></div></div>
+<div class="bg-overlay"></div>
+<div class="dim-overlay" id="dimOverlay"></div>
+<div class="flash-overlay" id="flashOverlay"></div>
+
+<!-- Modal Settings -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-box">
+    <div class="modal-title"><i class="fas fa-cog mr-2"></i>ຕັ້ງຄ່າການສຸ່ມ</div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('number')" id="tabNumber"><i class="fas fa-hashtag mr-1"></i>ສຸ່ມຫມາຍເລກ</button>
+      <button class="tab-btn" onclick="switchTab('name')" id="tabName"><i class="fas fa-list mr-1"></i>ວາງລາຍຊື່</button>
+    </div>
+    <div class="tab-content active" id="contentNumber">
+      <div class="form-row">
+        <div style="flex:1">
+          <label class="form-label">ເລກເລີ່ມຕົ້ນ</label>
+          <input type="number" class="form-input" id="numStart" value="1" min="1">
+        </div>
+        <div style="flex:1">
+          <label class="form-label">ເລກສຸດທ້າຍ</label>
+          <input type="number" class="form-input" id="numEnd" value="40" min="1">
+        </div>
+      </div>
+      <p class="hint-text"><i class="fas fa-info-circle mr-1"></i>ສຸ່ມຈາກໝາຍເລກທີ່ຍັງບໍ່ຖືກສຸ່ມ ຈົນຄົບທຸກຄົນ</p>
+    </div>
+    <div class="tab-content" id="contentName">
+      <label class="form-label">ລາຍຊື່ນັກຮຽນ (ໜຶ່ງຊື່ຕໍ່ໜຶ່ງແຖວ)</label>
+      <textarea class="form-textarea" id="nameList" placeholder="ທອງສີ&#10;ມາລີ&#10;ສົມສາ&#10;ນາງ ບຸນຜ່ານ&#10;..."></textarea>
+      <p class="hint-text"><i class="fas fa-info-circle mr-1"></i>ວາງລາຍຊື່ ແຕ່ລະຄົນໜຶ່ງແຖວ</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()"><i class="fas fa-times mr-1"></i>ຍົກເລີກ</button>
+      <button class="btn-save" onclick="saveSettings()"><i class="fas fa-check mr-1"></i>ບັນທຶກ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="title-text"><i class="fas fa-star mr-2" style="color:#ff9f1c"></i>ສຸ່ມນັກຮຽນ</div>
+      <div class="subtitle-text">ສຳລັບຄູ · ສຸ່ມໝາຍເລກ &amp; ລາຍຊື່ <span class="mode-badge" id="modeBadge">ໂໝດ: ເລກທີ</span></div>
+    </div>
+    <button class="gear-btn" onclick="openModal()" title="ຕັ້ງຄ່າ"><i class="fas fa-cog"></i></button>
+  </div>
+
+  <!-- Arena row -->
+  <div class="arena-row">
+
+    <!-- Left: Character -->
+    <div class="character-side">
+      <div class="speech-bubble" id="speechBubble">ພ້ອມແລ້ວ! 🎉</div>
+      <svg id="characterImg" class="character-img" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width:120px;height:120px">
+        <!-- Body -->
+        <rect x="25" y="55" width="70" height="55" rx="12" fill="#7c3aed"/>
+        <rect x="30" y="60" width="60" height="45" rx="8" fill="#6d28d9"/>
+        <!-- Head -->
+        <rect x="28" y="18" width="64" height="50" rx="14" fill="#8b5cf6"/>
+        <rect x="32" y="22" width="56" height="42" rx="10" fill="#7c3aed"/>
+        <!-- Eyes -->
+        <circle cx="45" cy="38" r="9" fill="#1a0533"/>
+        <circle cx="75" cy="38" r="9" fill="#1a0533"/>
+        <circle cx="45" cy="38" r="6" fill="#ffcc02"/>
+        <circle cx="75" cy="38" r="6" fill="#ffcc02"/>
+        <circle cx="47" cy="36" r="2.5" fill="white"/>
+        <circle cx="77" cy="36" r="2.5" fill="white"/>
+        <!-- Mouth / smile -->
+        <path d="M 45 52 Q 60 62 75 52" stroke="#ffcc02" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- Antenna -->
+        <line x1="60" y1="18" x2="60" y2="6" stroke="#c4aefc" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="60" cy="4" r="4" fill="#ff9f1c"/>
+        <!-- Arms -->
+        <rect x="5" y="60" width="20" height="10" rx="5" fill="#7c3aed"/>
+        <rect x="95" y="60" width="20" height="10" rx="5" fill="#7c3aed"/>
+        <!-- Buttons on body -->
+        <circle cx="50" cy="78" r="5" fill="#ff6b35"/>
+        <circle cx="60" cy="78" r="5" fill="#ffcc02"/>
+        <circle cx="70" cy="78" r="5" fill="#06d6a0"/>
+        <!-- Legs -->
+        <rect x="38" y="108" width="16" height="10" rx="5" fill="#6d28d9"/>
+        <rect x="66" y="108" width="16" height="10" rx="5" fill="#6d28d9"/>
+      </svg>
+    </div>
+
+    <!-- Center: Blackboard -->
+    <div class="blackboard-wrap">
+      <div class="blackboard" id="blackboard">
+        <div class="board-texture"></div>
+        <div style="position:absolute;top:20px;left:20px;right:20px;height:1px;background:rgba(255,255,255,0.06)"></div>
+        <div style="position:absolute;bottom:30px;left:20px;right:20px;height:1px;background:rgba(255,255,255,0.06)"></div>
+        <div class="board-result" id="boardResult">
+          <div class="board-ready">
+            <i class="fas fa-chalkboard mr-2" style="font-size:2rem;display:block;margin-bottom:10px;color:rgba(255,255,255,0.2)"></i>
+            ກົດ "ສຸ່ມເລີຍ!" ເພື່ອເລີ່ມ
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Name list -->
+    <div class="name-list-side">
+      <div class="name-list-panel">
+        <div class="name-list-title"><i class="fas fa-users mr-1"></i>ລາຍຊື່</div>
+        <div class="name-list-scroll" id="nameListDisplay"></div>
+        <div class="name-list-count" id="nameListCount"></div>
+        <button class="btn-add-name" onclick="openModal()"><i class="fas fa-plus mr-1"></i>ເພີ່ມ / ແກ້ໄຂລາຍຊື່</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Spin button -->
+  <div class="spin-btn-wrap">
+    <button class="spin-btn" id="spinBtn" onclick="doSpin()">
+      <i class="fas fa-random"></i>ສຸ່ມເລີຍ!
+    </button>
+  </div>
+
+  <!-- History -->
+  <div class="history-section">
+    <div class="history-panel">
+      <div class="history-header">
+        <div>
+          <span class="history-title"><i class="fas fa-history mr-2"></i>ປະຫວັດການສຸ່ມ</span>
+          <span class="history-count" id="historyCount"></span>
+        </div>
+        <button class="reset-btn" onclick="resetRound()"><i class="fas fa-redo mr-1"></i>ເລີ່ມຮອບໃໝ່</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <span class="history-empty">ຍັງບໍ່ມີການສຸ່ມ...</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== STATE =====
+let mode = 'number'; // 'number' or 'name'
+let numStart = 1, numEnd = 40;
+let nameArr = [];
+let pool = [];
+let used = [];
+let isSpinning = false;
+let currentTab = 'number';
+
+// ===== INIT =====
+function init() {
+  buildPool();
+  renderNameList();
+  renderHistory();
+  updateModeBadge();
+}
+
+function buildPool() {
+  used = [];
+  if (mode === 'number') {
+    pool = [];
+    for (let i = numStart; i <= numEnd; i++) pool.push(i);
+  } else {
+    pool = [...nameArr];
+  }
+}
+
+function getRemaining() {
+  return pool.filter(x => !used.includes(x));
+}
+
+// ===== MODAL =====
+function openModal() {
+  document.getElementById('settingsModal').classList.add('open');
+  if (mode === 'name') {
+    switchTab('name');
+    document.getElementById('nameList').value = nameArr.join('\n');
+  } else {
+    switchTab('number');
+    document.getElementById('numStart').value = numStart;
+    document.getElementById('numEnd').value = numEnd;
+  }
+}
+function closeModal() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tabNumber').classList.toggle('active', tab === 'number');
+  document.getElementById('tabName').classList.toggle('active', tab === 'name');
+  document.getElementById('contentNumber').classList.toggle('active', tab === 'number');
+  document.getElementById('contentName').classList.toggle('active', tab === 'name');
+}
+function saveSettings() {
+  if (currentTab === 'number') {
+    const s = parseInt(document.getElementById('numStart').value);
+    const e = parseInt(document.getElementById('numEnd').value);
+    if (isNaN(s) || isNaN(e) || s > e) { alert('ກະລຸນາໃສ່ໝາຍເລກທີ່ຖືກຕ້ອງ'); return; }
+    numStart = s; numEnd = e; mode = 'number';
+    nameArr = [];
+  } else {
+    const raw = document.getElementById('nameList').value.trim();
+    const arr = raw.split('\n').map(x => x.trim()).filter(x => x.length > 0);
+    if (arr.length === 0) { alert('ກະລຸນາໃສ່ຢ່າງໜ້ອຍໜຶ່ງຊື່'); return; }
+    nameArr = arr; mode = 'name';
+  }
+  buildPool();
+  renderNameList();
+  renderHistory();
+  updateModeBadge();
+  closeModal();
+  // Reset board
+  document.getElementById('boardResult').innerHTML = `<div class="board-ready"><i class="fas fa-chalkboard mr-2" style="font-size:2rem;display:block;margin-bottom:10px;color:rgba(255,255,255,0.2)"></i>ກົດ "ສຸ່ມເລີຍ!" ເພື່ອເລີ່ມ</div>`;
+  setSpeech('ພ້ອມແລ້ວ! 🎉');
+}
+function updateModeBadge() {
+  const b = document.getElementById('modeBadge');
+  if (mode === 'number') b.textContent = `ໂໝດ: ເລກທີ ${numStart}-${numEnd}`;
+  else b.textContent = `ໂໝດ: ລາຍຊື່ (${nameArr.length} ຄົນ)`;
+}
+
+// ===== NAME LIST DISPLAY =====
+function renderNameList() {
+  const el = document.getElementById('nameListDisplay');
+  const countEl = document.getElementById('nameListCount');
+  el.innerHTML = '';
+  if (mode === 'number') {
+    const remaining = getRemaining();
+    const total = numEnd - numStart + 1;
+    countEl.textContent = `ຍັງເຫຼືອ ${remaining.length} / ${total} ຄົນ`;
+    // Show numbers
+    for (let i = numStart; i <= numEnd; i++) {
+      const div = document.createElement('div');
+      div.className = 'name-tag' + (used.includes(i) ? ' used' : '');
+      div.dataset.val = i;
+      div.innerHTML = `<span class="name-num"></span>ໝາຍເລກ ${i}`;
+      el.appendChild(div);
+    }
+  } else {
+    const remaining = getRemaining();
+    countEl.textContent = `ຍັງເຫຼືອ ${remaining.length} / ${nameArr.length} ຄົນ`;
+    nameArr.forEach((name, idx) => {
+      const div = document.createElement('div');
+      div.className = 'name-tag' + (used.includes(name) ? ' used' : '');
+      div.dataset.val = name;
+      div.innerHTML = `<span class="name-num">${idx+1}.</span>${name}`;
+      el.appendChild(div);
+    });
+  }
+}
+
+// ===== SPEECH BUBBLE =====
+function setSpeech(text) {
+  document.getElementById('speechBubble').textContent = text;
+}
+
+// ===== AUDIO ENGINE (Web Audio API) =====
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playDrumRoll(duration = 2.0) {
+  const ctx = getAudioCtx();
+  const endTime = ctx.currentTime + duration;
+  let t = ctx.currentTime;
+  let interval = 0.12;
+  while (t < endTime) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const noise = ctx.createOscillator();
+    const noiseGain = ctx.createGain();
+
+    // Bass drum hit
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(120, t);
+    osc.frequency.exponentialRampToValueAtTime(40, t + 0.08);
+    gain.gain.setValueAtTime(0.5, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.1);
+
+    // Snare-like noise
+    noise.type = 'square';
+    noise.frequency.setValueAtTime(200 + Math.random()*100, t + interval/2);
+    noiseGain.gain.setValueAtTime(0.15, t + interval/2);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, t + interval/2 + 0.05);
+    noise.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(t + interval/2); noise.stop(t + interval/2 + 0.06);
+
+    interval = Math.max(0.04, interval * 0.96);
+    t += interval;
+  }
+}
+
+function playFanfare() {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+  const notes = [523, 659, 784, 1047, 784, 1047, 1047];
+  const times = [0, 0.15, 0.3, 0.45, 0.65, 0.75, 0.85];
+  const durs =  [0.12, 0.12, 0.12, 0.18, 0.08, 0.08, 0.35];
+
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.001, now + times[i]);
+    gain.gain.linearRampToValueAtTime(0.3, now + times[i] + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + times[i] + durs[i]);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now + times[i]); osc.stop(now + times[i] + durs[i] + 0.01);
+
+    // Harmony
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'triangle';
+    osc2.frequency.value = freq * 1.5;
+    gain2.gain.setValueAtTime(0.001, now + times[i]);
+    gain2.gain.linearRampToValueAtTime(0.15, now + times[i] + 0.02);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + times[i] + durs[i]);
+    osc2.connect(gain2); gain2.connect(ctx.destination);
+    osc2.start(now + times[i]); osc2.stop(now + times[i] + durs[i] + 0.01);
+  });
+}
+
+// ===== SPIN LOGIC =====
+function doSpin() {
+  if (isSpinning) return;
+  const remaining = getRemaining();
+  if (remaining.length === 0) {
+    alert('ສຸ່ມຄົບທຸກຄົນແລ້ວ! ກົດ "ເລີ່ມຮອບໃໝ່" ເພື່ອສຸ່ມໃໝ່');
+    return;
+  }
+  isSpinning = true;
+  const spinBtn = document.getElementById('spinBtn');
+  spinBtn.disabled = true;
+  spinBtn.classList.add('pressed');
+
+  // Dim screen
+  document.getElementById('dimOverlay').classList.add('active');
+
+  // Robot pulse
+  const charImg = document.getElementById('characterImg');
+  charImg.classList.add('pulse');
+  setSpeech('ກຳລັງຄົ້ນຫາ... 🔍');
+
+  // Start drum roll
+  playDrumRoll(2.2);
+
+  // Slot machine effect
+  const board = document.getElementById('boardResult');
+  let ticker = 0;
+  const spinInterval = setInterval(() => {
+    const fakePool = mode === 'number'
+      ? Array.from({length: numEnd - numStart + 1}, (_, i) => i + numStart)
+      : nameArr;
+    const fake = fakePool[Math.floor(Math.random() * fakePool.length)];
+    board.innerHTML = `<div class="board-spinning">${fake}</div>`;
+    ticker++;
+  }, 80);
+
+  // Reveal after 2.3s
+  setTimeout(() => {
+    clearInterval(spinInterval);
+    const remaining2 = getRemaining();
+    const winner = remaining2[Math.floor(Math.random() * remaining2.length)];
+    used.push(winner);
+
+    // Flash effect
+    const flash = document.getElementById('flashOverlay');
+    flash.style.transition = 'opacity 0.1s';
+    flash.style.opacity = '0.8';
+    setTimeout(() => { flash.style.transition = 'opacity 0.5s'; flash.style.opacity = '0'; }, 100);
+
+    // Show winner
+    board.innerHTML = `
+      <div class="board-reveal">
+        <div class="board-label">🎯 ຖືກສຸ່ມແລ້ວ!</div>
+        <div class="${mode === 'number' ? 'board-number' : 'board-name'}">${winner}</div>
+        <div class="board-label" style="margin-top:4px;color:rgba(255,255,255,0.4)">${mode === 'number' ? 'ໝາຍເລກທີ' : 'ຊື່'}</div>
+      </div>`;
+
+    // Confetti
+    confetti({ particleCount: 180, spread: 90, origin: { y: 0.5 }, colors: ['#ffcc02', '#ff6b35', '#7dffb3', '#c4aefc', '#ff9f1c'] });
+    setTimeout(() => confetti({ particleCount: 80, spread: 120, origin: { y: 0.3 }, angle: 60 }), 200);
+    setTimeout(() => confetti({ particleCount: 80, spread: 120, origin: { y: 0.3 }, angle: 120 }), 400);
+
+    // Fanfare
+    playFanfare();
+
+    // Speech
+    setSpeech('ວ້າວ!! ຍິນດີດ້វຍ! 🎉');
+
+    // Un-dim
+    document.getElementById('dimOverlay').classList.remove('active');
+    charImg.classList.remove('pulse');
+
+    // Update lists
+    renderNameList();
+    addHistory(winner);
+
+    // Re-enable after 1s
+    setTimeout(() => {
+      isSpinning = false;
+      spinBtn.disabled = false;
+      spinBtn.classList.remove('pressed');
+      const rem = getRemaining();
+      if (rem.length === 0) setSpeech('ສຸ່ມຄົບທຸກຄົນແລ້ວ! 🏆');
+      else setSpeech(`ເຫຼືອ ${rem.length} ຄົນ 👀`);
+    }, 1000);
+  }, 2300);
+}
+
+// ===== HISTORY =====
+function addHistory(val) {
+  const list = document.getElementById('historyList');
+  if (list.querySelector('.history-empty')) list.innerHTML = '';
+  const chip = document.createElement('div');
+  chip.className = 'history-chip';
+  chip.textContent = mode === 'number' ? `ໝາຍເລກ ${val}` : val;
+  list.insertBefore(chip, list.firstChild);
+  updateHistoryCount();
+}
+
+function updateHistoryCount() {
+  const el = document.getElementById('historyCount');
+  const rem = getRemaining();
+  const total = mode === 'number' ? (numEnd - numStart + 1) : nameArr.length;
+  el.textContent = `(ສຸ່ມໄປແລ້ວ ${used.length} / ${total} · ຍັງເຫຼືອ ${rem.length})`;
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  list.innerHTML = used.length === 0
+    ? '<span class="history-empty">ຍັງບໍ່ມີການສຸ່ມ...</span>'
+    : used.slice().reverse().map(v => `<div class="history-chip">${mode === 'number' ? 'ໝາຍເລກ ' + v : v}</div>`).join('');
+  updateHistoryCount();
+}
+
+// ===== RESET =====
+function resetRound() {
+  if (!confirm('ທ່ານຕ້ອງການເລີ່ມຮອບໃໝ່ບໍ? ປະຫວັດທັງໝົດຈະຖືກລ້າງ')) return;
+  used = [];
+  buildPool();
+  renderNameList();
+  document.getElementById('historyList').innerHTML = '<span class="history-empty">ຍັງບໍ່ມີການສຸ່ມ...</span>';
+  updateHistoryCount();
+  document.getElementById('boardResult').innerHTML = `<div class="board-ready"><i class="fas fa-chalkboard mr-2" style="font-size:2rem;display:block;margin-bottom:10px;color:rgba(255,255,255,0.2)"></i>ກົດ "ສຸ່ມເລີຍ!" ເພື່ອເລີ່ມ</div>`;
+  setSpeech('ພ້ອມແລ້ວ! 🎉');
+}
+
+// Close modal on overlay click
+document.getElementById('settingsModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// Initialize
+init();
+</script>
+</body>
+</html>
